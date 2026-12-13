@@ -21,7 +21,12 @@ jobs:
           URL="${URL%/}"; URL="${URL%/rest/v1}"
           headers=(-H "apikey: $KEY" -H "Content-Type: application/json")
           if [[ "$KEY" == eyJ* ]]; then headers+=(-H "Authorization: Bearer $KEY"); fi
-          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/api_dashboard_version" \
-            "${headers[@]}" -d '{"p_public_token":"keepalive"}')
-          echo "HTTP $code"
-          test "$code" = "200"
+          ok=0
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/api_dashboard_version" \
+              "${headers[@]}" -d '{"p_public_token":"keepalive"}')
+            echo "HTTP $code"
+            [ "$code" = "200" ] && ok=$((ok + 1))
+            sleep 2
+          done
+          test "$ok" -ge 1
